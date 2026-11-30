@@ -1,0 +1,85 @@
+: title: Getting Started with Tekst
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Getting Started with Tekst
+
+Welcome to Tekst, an ultralight markup language that unites the cleanness of Markdown with the technical semantics of Texinfo. This guide walks you through installing Tekst on Linux, meeting the requirements, and compiling your first `.tkst` file.
+
+== System Requirements
+
+* Linux (any modern distribution)
+* Python 3.10 or newer
+* No external dependencies — Tekst uses only the Python standard library
+
+== Installing Tekst on Linux
+
+! note
+  Tekst is distributed as a single `install.py` script plus the `modules/` package. No `pip` packages are required.
+
+To install system-wide (requires root):
+
+```bash
+python3 install.py
+```
+
+To install in your user directory without root privileges:
+
+```bash
+python3 install.py --user
+```
+
+This creates the `tekst` executable in `~/.local/bin/`. Make sure that directory is in your `PATH`.
+
+== Removing Tekst
+
+To remove Tekst completely:
+
+```bash
+python3 install.py --uninstall
+```
+
+== Your First .tkst File
+
+Create a file named `hello.tkst`:
+
+```tekst
+: title: Hello World
+: author: Your Name
+
+= Hello, Tekst!
+
+This is my first document written in Tekst. It supports *bold*, /italic/, `code`, and [Ctrl+C] shortcuts.
+
+! note
+  This is an informational callout.
+
+| Command | Action
+| Save    | [Ctrl+S]
+| Quit    | [Ctrl+Q]
+```
+
+Compile it to HTML:
+
+```bash
+tekst build hello.tkst -o hello.html --standalone
+```
+
+Or to Markdown:
+
+```bash
+tekst build hello.tkst -f md -o hello.md
+```
+
+== Inspecting the AST
+
+Use the `ast` subcommand to inspect the abstract syntax tree of any `.tkst` file:
+
+```bash
+tekst ast hello.tkst
+```
+
+== Next Steps
+
+Continue with the full grammar reference in [`02_syntax_guide.tkst`](docs/02_syntax_guide.tkst).
