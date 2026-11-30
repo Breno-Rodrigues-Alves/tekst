@@ -1,0 +1,123 @@
+: title: Migration Guide
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Migration Guide
+
+This guide shows how to migrate existing documents from Markdown and Texinfo to Tekst. Tekst is designed to be simple and orthogonal, so most constructs map directly with minimal effort.
+
+== From Markdown to Tekst
+
+| Markdown | Tekst | Notes |
+| :--- | :--- | :--- |
+| `# Title` | `= Title` | Heading level = number of `=` |
+| `## Title` | `== Title` | |
+| `### Title` | `=== Title` | |
+| `**bold**` | `*bold*` | |
+| `*italic*` | `/italic/` | |
+| `` `code` `` | `` `code` `` | Same |
+| `[text](url)` | `[text](url)` | Same |
+| `![alt](img.png)` | `@ img.png "alt"` | Caption added as quoted string |
+| `- item` | `- item` | Same |
+| `1. item` | `# item` | Tekst auto-numbers |
+| `> quote` | `! quote` + indent | Callout block |
+| ```` ```python ```` | ```` ```python ```` | Same code fences |
+| `| a \| b \|` \| separator \| | \| a \| b \|` | No separator row needed |
+| `<kbd>Ctrl</kbd>` | `[Ctrl]` | Semantic `<kbd>` |
+| `<var>x</var>` | `<x>` | Semantic `<var>` |
+
+Markdown tables require a separator row (`|---|---|`). Tekst tables do not — the first row is always the header.
+
+Example migration:
+
+Markdown:
+```markdown
+# My Doc
+
+## Install
+
+Run `pip install tekst`.
+
+| Command | Result |
+|---------|--------|
+| `save`  | saves  |
+```
+
+Tekst:
+```tekst
+: title: My Doc
+
+= My Doc
+
+== Install
+
+Run `pip install tekst`.
+
+| Command | Result
+| `save`  | saves
+```
+
+== From Texinfo to Tekst
+
+| Texinfo | Tekst | Notes |
+| :--- | :--- | :--- |
+| `` `@chapter Title` `` | `= Title` | |
+| `` `@section Title` `` | `== Title` | |
+| `` `@subsection Title` `` | `=== Title` | |
+| `` `@strong{text}` `` | `*text*` | |
+| `` `@emph{text}` `` | `/text/` | |
+| `` `@code{text}` `` | `` `text` `` | |
+| `` `@kbd{Ctrl+C}` `` | `[Ctrl+C]` | |
+| `` `@var{file}` `` | `<file>` | |
+| `` `@itemize` `` / `` `@item` `` | `- item` | |
+| `` `@enumerate` `` / `` `@item` `` | `# item` | |
+| `` `@table` `` / `` `@item term` `` | `? term` + indent | |
+| `` `@quotation` `` | `! quote` + indent | |
+| `` `@image{file, ...}` `` | `` `@ file.png "caption" {attrs}` `` | Simpler |
+| `` `@node` ``, `` `@menu` `` | Not needed | Headings + `#anchor` refs |
+
+Texinfo is verbose and command-heavy. It uses `@node`, `@menu`, `@end`, `@table` and `@item`. Tekst replaces all of these with a single-character prefix and indentation.
+
+Example migration:
+
+Texinfo:
+```texinfo
+@chapter Installing
+@kbd{Ctrl+C} copies the text.
+@var{config.ini} holds the settings.
+@table @asis
+@item save
+Saves the file.
+@end table
+```
+
+Tekst:
+```tekst
+: title: Installing
+
+= Installing
+
+[Ctrl+C] copies the text.
+<config.ini> holds the settings.
+
+? save
+  Saves the file.
+```
+
+== What Does Not Migrate Automatically
+
+* Complex Texinfo menus (`@menu`, `@node`) — replace with headings and internal references `[text](#anchor)`.
+* Multi-format conditional text (`@iftex`, `@ifhtml`) — Tekst has no conditional constructs; produce separate outputs per target.
+* LaTeX-style math — Tekst does not include math markup; embed HTML or images as needed.
+
+== Verification After Migration
+
+After converting a document, compile it and inspect the AST:
+
+```bash
+tekst build migrated.tkst -o migrated.html --standalone
+tekst ast migrated.tkst
+```
+
+Compare the output against the original to ensure no content was lost.

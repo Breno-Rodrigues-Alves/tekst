@@ -1,0 +1,142 @@
+: title: Frequently Asked Questions
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Frequently Asked Questions
+
+== What is Tekst?
+
+Tekst is an ultralight markup language (`.tkst`) that joins the cleanness of Markdown with the technical semantics of Texinfo, built 100% from scratch in pure Python with zero external dependencies.
+
+== What file extension does Tekst use?
+
+The native extension is `.tkst`.
+
+== What are the system requirements?
+
+* Linux (any modern distribution)
+* Python 3.10 or newer
+* No `pip` packages — only the Python standard library
+
+== How do I install Tekst?
+
+```bash
+# System-wide (requires root)
+python3 install.py
+
+# User-local (no root)
+python3 install.py --user
+
+# Remove completely
+python3 install.py --uninstall
+```
+
+== How do I compile a .tkst file?
+
+```bash
+# HTML5 (standalone, default)
+tekst build file.tkst -o output.html --standalone
+
+# Markdown
+tekst build file.tkst -f md -o output.md
+
+# Inspect the AST
+tekst ast file.tkst
+```
+
+== What output formats are supported?
+
+* HTML5 — standalone document with embedded CSS and light/dark themes
+* Markdown — standard Markdown (tables, images, lists, callouts)
+* AST — printed to the terminal for inspection
+
+== Does Tekst support dark mode?
+
+Yes. Use `--theme dark` when building HTML:
+
+```bash
+tekst build file.tkst -o output.html --standalone --theme dark
+```
+
+The default theme is `light`.
+
+== How do I create a keyboard shortcut in Tekst?
+
+Use square brackets: `[Ctrl+C]`. It renders as `<kbd>` in HTML and as `[Ctrl+C]` in Markdown.
+
+== How do I create a variable or parameter?
+
+Use angle brackets: `<config.ini>`. It renders as `<var>` in HTML.
+
+== How do tables work?
+
+Tables use the `|` prefix. The first row is the header; no separator row is required:
+
+```tekst
+| Command | Shortcut
+| Save    | [Ctrl+S]
+```
+
+Cell alignment via prefix: `>text` (right), `^text` (center).
+
+== How do images work?
+
+Images use the `@` prefix with an optional quoted caption and optional attributes:
+
+```tekst
+@ logo.svg "Logo" {width=300px align=center}
+```
+
+== How do I reference another section?
+
+Use `[text](#anchor)`. The anchor is generated automatically from the heading text.
+
+```tekst
+= Installation
+
+See [Installation](#installation) for details.
+```
+
+== Can I escape special characters?
+
+Yes. Precede the character with a backslash: `\*`, `\/`, `\[`, `\<`, `\\`.
+
+== Does Tekst support nested blocks?
+
+Blocks close automatically when indentation returns to the left margin. Nesting is achieved through indentation, not explicit closing tags.
+
+```tekst
+! note
+  Outer note.
+
+  ! warn
+    Inner warning inside the note.
+```
+
+! note
+  Nested blocks are supported as long as indentation is consistent.
+
+== Is Tekst compatible with Markdown?
+
+Tekst is not a Markdown superset, but it can transpile to standard Markdown with `tekst build -f md`. Most common constructs map cleanly.
+
+== Where can I see a complete example?
+
+Check `exemplo.tkst` in the project root — it demonstrates every feature of the language.
+
+== Troubleshooting
+
+| Problem | Likely cause | Solution |
+| :--- | :--- | :--- |
+| `tekst: command not found` | Not installed or not on `PATH` | Run `python3 install.py --user` and add `~/.local/bin` to `PATH` |
+| Parse error on table | Trailing spaces or missing header row | Ensure the first `|` row is the header |
+| Image not shown | Wrong path | Use a path relative to the document root |
+| `--theme dark` ignored | Misspelled flag | Use exactly `--theme dark` |
+
+== Boas Práticas (Best Practices)
+
+* Keep one concept per paragraph.
+* Use `! warn` sparingly, only for truly important warnings.
+* Prefer descriptive anchors by writing concise heading text.
+* Validate output with `tekst ast` after editing.

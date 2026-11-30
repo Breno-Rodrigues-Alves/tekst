@@ -1,0 +1,111 @@
+: title: CLI Reference
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= CLI Reference
+
+The `tekst` command-line compiler converts `.tkst` files to HTML5, standard Markdown, and prints the abstract syntax tree for inspection.
+
+== Synopsis
+
+```bash
+tekst [--version] [--help]
+tekst build INPUT [-o OUTPUT] [-f FORMAT] [--standalone|--no-standalone] [--theme THEME]
+tekst ast INPUT
+```
+
+== Global Flags
+
+| Flag | Meaning |
+| :--- | :--- |
+| `--version` | Show the version number and exit |
+| `--help` | Show the help message and exit |
+
+== `tekst build`
+
+Compile a `.tkst` file into HTML5 or Markdown.
+
+```bash
+tekst build file.tkst -o output.html --standalone
+```
+
+| Flag | Default | Meaning |
+| :--- | :--- | :--- |
+| `INPUT` | (required) | Path to the `.tkst` input file |
+| `-o`, `--output` | `<input>.html` or `<input>.md` | Path to the output file |
+| `-f`, `--format` | `html` | Output format: `html` or `md` |
+| `--standalone` | `true` | Emit a complete HTML5 document with embedded CSS |
+| `--no-standalone` | — | Emit only the HTML body fragment |
+| `--theme` | `light` | HTML color theme: `light` or `dark` |
+
+Examples:
+
+```bash
+# Standalone HTML5, light theme (default)
+tekst build guide.tkst -o guide.html --standalone
+
+# Standalone HTML5, dark theme
+tekst build guide.tkst -o guide.html --standalone --theme dark
+
+# HTML body fragment only (no <html>/<head>)
+tekst build guide.tkst -o fragment.html --no-standalone
+
+# Standard Markdown output
+tekst build guide.tkst -f md -o guide.md
+```
+
+== `tekst ast`
+
+Print the abstract syntax tree of a `.tkst` file. Useful for debugging the parser and inspecting document structure.
+
+```bash
+tekst ast file.tkst
+```
+
+Example output:
+
+```
+Document(metadata={'title': 'Guide', 'author': 'Team'})
+Heading(level=1, anchor='getting-started', text='Getting Started')
+Paragraph(parts=[('text', 'Welcome to Tekst', None)])
+Block(kind='note', parts=[('text', 'Read the manual first.', None)])
+```
+
+== `tekst --version` and `tekst --help`
+
+```bash
+tekst --version
+tekst 1.0.0
+
+tekst --help
+usage: tekst [-h] [--version] {build,ast} ...
+```
+
+== Installation of the `tekst` Executable
+
+The `tekst` binary is created by `install.py`:
+
+```bash
+# System-wide (root)
+python3 install.py
+
+# User-local (~/.local)
+python3 install.py --user
+```
+
+After installation, `tekst` is available on your `PATH`. Remove it with:
+
+```bash
+python3 install.py --uninstall
+```
+
+! note
+  The CLI is implemented entirely in `modules/cli.py` using only the Python standard library (`argparse`). No external argument-parsing libraries are used.
+
+== Exit Codes
+
+| Code | Meaning |
+| :--- | :--- |
+| 0 | Success |
+| 1 | Error (file not found, invalid arguments, etc.) |

@@ -1,0 +1,89 @@
+: title: Tables and Media in Tekst
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Tables and Media in Tekst
+
+Tekst handles tables and images with a direct, separator-free syntax. This guide covers aligned table cells, inline formatting inside cells, images with captions, and optional width/alignment attributes.
+
+== Direct Tables (no separator line)
+
+Tables start with `|`. The **first row** is the header (`<th>`); the remaining rows are data (`<td>`). There is no `|---|---|` separator row.
+
+```tekst
+| Command | Shortcut | Description
+| Save    | [Ctrl+S] | Writes the <file> to disk
+| Quit    | [Ctrl+Q] | Exits the application
+| Build   | [F5]     | Compiles the current project
+```
+
+== Cell Alignment
+
+Add a prefix inside a cell to control alignment:
+
+* `>text` — right aligned
+* `^text` — center aligned
+
+```tekst
+| Command | Shortcut |   Description
+| Save    | [Ctrl+S] | >Writes <file> to disk
+| Center  | ^`esc`   | ^Closes the dialog
+| Align   | [Tab]    | >Moves focus right
+```
+
+! note
+  Alignment prefixes must be the first characters of the cell, with no leading space.
+
+Inline formatting works inside every cell:
+
+```tekst
+| Feature | Syntax | Example
+| Bold    | `*x*`  | *important*
+| Key     | `[k]`  | [Ctrl+C]
+| Var     | `<v>`  | <config>
+```
+
+== Images
+
+Images use the `@` prefix followed by the path, an optional quoted caption, and optional attributes in braces `{width=... align=...}`.
+
+```tekst
+@ logo.svg "Logo of the System" {width=300px align=center}
+@ screenshot.png "Figure 1: main application window"
+@ diagram.svg "System architecture diagram"
+```
+
+! note
+  When a caption is present, HTML5 output wraps the image in a `<figure>` with `<figcaption>`. Without a caption, a bare `` is emitted.
+
+== Image Attributes
+
+Supported attributes inside the braces:
+
+| Attribute | Meaning | Example |
+| :--- | :--- | :--- |
+| `width` | Display width | `width=300px` |
+| `align` | Horizontal alignment (`center`) | `align=center` |
+
+```tekst
+@ banner.png "Site banner" {width=800px align=center}
+```
+
+== Practical Example: Command Reference Table
+
+```tekst
+| Command | Key | Purpose
+| Save    | [Ctrl+S] | >Persists the current <file>
+| Undo    | [Ctrl+Z] | >Reverts the last edit
+| Redo    | [Ctrl+Y] | ^Re-applies the last undo
+| Quit    | [Ctrl+Q] | >Exits without saving
+```
+
+== Media Best Practices
+
+* Keep image paths relative to the document root.
+* Prefer SVG for diagrams and icons (sharp at any scale).
+* Always provide a caption for figures referenced elsewhere in the document.
+
+See also the [Syntax Guide](02_syntax_guide.tkst) for the complete grammar.

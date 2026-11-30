@@ -1,0 +1,102 @@
+: title: Tekst Architecture
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Tekst Architecture
+
+This document explains the internal design of the Tekst compiler: the lexer, the AST, the parsers, and the renderers — all eight modules built from scratch with only the Python standard library.
+
+== Module Overview
+
+The project follows a strict structure with one installer script and exactly eight Python modules under `modules/`:
+
+| Module | Responsibility |
+| :--- | :--- |
+| `tokens.py` | TokenType (Enum), Token class with line/column/indent tracking |
+| `lexer.py` | Character-by-character scanner; classifies each line by prefix |
+| `ast_nodes.py` | AST nodes: Document, Heading, Block, Table, Image, CodeBlock, etc. |
+| `inline_parser.py` | Sub-parser for inline formatting, links, keys, variables |
+| `parser.py` | Recursive descent parser; builds the AST from tokens |
+| `html_renderer.py` | Semantic HTML5 generator with embedded CSS (light/dark) |
+| `md_renderer.py` | Transpiler from Tekst to standard Markdown |
+| `cli.py` | Command-line interface, file I/O, and entrypoint |
+
+== Data Flow
+
+```text
+.tkst source
+    |
+    v
+[ Lexer ]  ----->  Tokens
+    |
+    v
+[ Parser ] ----->  AST
+    |
+    +----------------+----------------+
+    |                |                |
+    v                v                v
+[HTML Renderer] [MD Renderer]   [AST printer]
+    |                |                |
+    v                v                v
+ .html             .md            terminal
+```
+
+== The Lexer (`modules/lexer.py`)
+
+The lexer reads the source text character by character, tracks line and column numbers, measures leading indentation, and classifies each line by its single-character prefix:
+
+* `:` — document metadata
+* `=` — headings (level equals number of `=`)
+* `!` — semantic blocks (`note`, `warn`, `quote`)
+* `-`, `#`, `?` — lists and definition terms
+* `|` — table rows
+* `@` — images
+* `` ``` `` — code fences
+* anything else — plain paragraph
+
+It emits a flat list of `Token` objects, each carrying type, value, line, column, indentation, raw text, and (for headings) level.
+
+== The AST (`modules/ast_nodes.py` + `modules/parser.py`)
+
+The parser is a hand-written recursive descent parser. It consumes the token stream and builds a tree of dataclass nodes:
+
+* `Document` — root, with metadata and children
+* `Heading` — level, text, auto-generated anchor
+* `Paragraph` — list of inline parts
+* `Block` — `note`, `warn`, or `quote` callout
+* `List` / `ListItem` — ordered or unordered
+* `DefinitionList` / `DefinitionItem` — terms and descriptions
+* `Table` / `TableRow` / `TableCell` — header and data rows, with alignment
+* `Image` — source, caption, optional width/align
+* `CodeBlock` — language and source code
+
+Open contexts (block, table, code fence, list, definition list) are tracked and flushed automatically when the indentation or prefix changes.
+
+== The Inline Sub-Parser (`modules/inline_parser.py`)
+
+Dedicated to inline formatting. It scans raw text character by character and emits parts as `(kind, value, extra)` tuples:
+
+* `text`, `bold` (`*...*`), `italic` (`/.../`), `code` (`` `...` ``)
+* `kbd` (`[Key]`), `var` (`<var>`)
+* `link` (`[text](url)`), `ref` (`[text](#anchor)`)
+* Escape sequences (`\*`, `\/`, `\[`, `\<`, `\\`)
+
+Renderers convert these parts to HTML (`<b>`, `<i>`, `<code>`, `<kbd>`, `<var>`, `<a>`) or Markdown (`**`, `*`, `` ` ``, `[Key]`, `<var>`, `[text](url)`).
+
+== The Renderers (`modules/html_renderer.py` + `modules/md_renderer.py`)
+
+* **HTML5 renderer** — emits semantic HTML5 with `<figure>`, `<kbd>`, `<var>`, aligned `<table>`, and code blocks with language classes. Includes an embedded CSS block with CSS variables for light and dark themes (`body.dark`).
+* **Markdown renderer** — transpiles to standard Markdown: headings, lists, definition lists, tables with `:---`/`---:`/`:---:` alignment, images, code fences, and blockquotes for callouts.
+
+== The CLI (`modules/cli.py` + `install.py`)
+
+* `cli.py` — `argparse`-based entrypoint with `build`, `ast`, `--version`, and `--help`.
+* `install.py` — root installer that validates Linux/Python>=3.10, copies `modules/` to `lib/tekst/`, compiles bytecode with `compileall(optimize=2)`, and creates the `tekst` executable in `bin/`. Supports `--user` and `--uninstall`.
+
+== Design Principles
+
+1. **Zero external dependencies** — only `os`, `sys`, `shutil`, `pathlib`, `compileall`, `argparse`, `html`, `re`, `dataclasses`, and `enum`.
+2. **Hand-written parser** — no `lark`, `ply`, or `markdown` libraries.
+3. **Orthogonal grammar** — one prefix per construct, no closing tags, no redundant separators.
+4. **Indentation-significant blocks** — a single prefix character plus indented body.

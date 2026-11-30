@@ -1,0 +1,140 @@
+: title: Tekst Syntax Guide
+: author: Tekst Team
+: version: 1.0
+: status: stable
+
+= Tekst Syntax Guide
+
+Complete reference of Tekst's minimalist grammar. Every construct uses a single-character prefix and optional indentation — no closing tags, no verbose commands.
+
+== Document Metadata
+
+Lines at the top of the file starting with `: key: value`:
+
+```tekst
+: title: My Document
+: author: Jane Doe
+: version: 1.0
+```
+
+Metadata is collected into the document header and can be used by renderers (for example, as the HTML `<title>`).
+
+== Headings
+
+Headings use one to three `=` characters. An anchor ID is generated automatically from the heading text.
+
+```tekst
+= Main Title          # H1 -> #main-title
+== Subtitle           # H2 -> #subtitle
+=== Section           # H3 -> #section
+```
+
+== Inline Formatting
+
+Inline markup is parsed character by character and supports escape sequences with `\`.
+
+| Construct | Syntax | Semantics |
+| :--- | :--- | :--- |
+| Bold | `*text*` | `<b>` |
+| Italic | `/text/` | `<i>` |
+| Inline code | `` `code` `` | `<code>` |
+| Key / shortcut | `[Ctrl+C]` | `<kbd>` |
+| Variable / parameter | `<file>` | `<var>` |
+| External link | `[text](url)` | `<a href>` |
+| Internal reference | `[text](#anchor)` | `<a href="#...">` |
+| Escape | `\*` `\/` `\[` `\<` `\\` | literal character |
+
+Example paragraph:
+
+```tekst
+This paragraph mixes *bold*, /italic/, `code`, [Enter] key, and <path/to/file> variable.
+```
+
+== Semantic Blocks
+
+Semantic blocks use `! type` followed by indented lines. They close automatically when the indentation returns to the left margin.
+
+```tekst
+! note
+  Informational note. Supports *inline* formatting across multiple lines.
+
+! warn
+  Important warning: this operation modifies system files.
+
+! quote
+  "Simplicity is the ultimate sophistication."
+```
+
+== Lists and Definitions
+
+| Prefix | Meaning |
+| :--- | :--- |
+| `-` | Unordered list item |
+| `#` | Ordered list item (auto-numbered) |
+| `?` | Definition term (description indented below) |
+
+```tekst
+- First item
+- Second item
+
+# First ordered item
+# Second ordered item
+
+? Tekst
+  A minimalist markup language.
+
+? Markdown
+  A popular lightweight markup language.
+```
+
+== Direct Tables
+
+Tables use the `|` prefix. The **first row** is automatically the header (`<th>`); the following rows are data (`<td>`). No separator line is required.
+
+```tekst
+| Command | Shortcut | Description
+| Save    | [Ctrl+S] | Saves the `<file>`
+| Quit    | [Ctrl+Q] | >Closes the editor
+```
+
+Optional alignment per cell via prefix:
+* `>text` — right aligned
+* `^text` — center aligned
+
+```tekst
+| Command | Shortcut | Description
+| Save    | [Ctrl+S] | >Right aligned cell
+| Center  | ^`esc`   | ^Center aligned cell
+```
+
+Inline formatting works inside table cells.
+
+== Images
+
+Images use the `@` prefix and support an optional caption and attributes in braces.
+
+```tekst
+@ logo.svg "Logo of the System" {width=300px align=center}
+@ screenshot.png "Figure 1: main window"
+```
+
+In HTML5 this renders a `<figure>` with `` and `<figcaption>` when a caption is present.
+
+== Code Blocks
+
+Code blocks are delimited by three backticks with an optional language:
+
+```python
+def greet(name):
+    print("Hello, " + name)
+```
+
+== Escaping Characters
+
+Precede any special character with a backslash to render it literally:
+
+```tekst
+\* not bold \/
+\/ not italic \[ not a link \< not a variable
+\\ a literal backslash
+```
