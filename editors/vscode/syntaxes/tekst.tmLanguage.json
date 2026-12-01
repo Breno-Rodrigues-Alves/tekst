@@ -1,0 +1,240 @@
+{
+  "fileTypes": [
+    "tkst"
+  ],
+  "foldingStartMarker": "^\\s*(=|==|===|!|\\?|@|\\|)",
+  "foldingStopMarker": "^\\s*$",
+  "keyEquivalent": "^~T",
+  "name": "Tekst",
+  "patterns": [
+    {
+      "comment": "Metadata lines (: key: value)",
+      "name": "meta.metadata.tekst",
+      "match": "^(:)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*:\\s*(.*)$",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.metadata.tekst"
+        },
+        "2": {
+          "name": "entity.name.tag.tekst"
+        },
+        "3": {
+          "name": "string.unquoted.metadata.tekst"
+        }
+      }
+    },
+    {
+      "comment": "Headings (=, ==, ===)",
+      "name": "markup.heading.tekst",
+      "match": "^(={1,3})\\s+(.+)$",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.heading.tekst"
+        },
+        "2": {
+          "name": "markup.heading.text.tekst"
+        }
+      }
+    },
+    {
+      "comment": "Semantic blocks (! note, ! warn, ! quote)",
+      "name": "markup.block.tekst",
+      "match": "^(!)\\s+(note|warn|quote)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.block.tekst"
+        },
+        "2": {
+          "name": "keyword.control.block.type.tekst"
+        }
+      }
+    },
+    {
+      "comment": "List items (- item, # item)",
+      "name": "markup.list.tekst",
+      "match": "^([ \\t]*)([-#])\\s+(.*)$",
+      "captures": {
+        "1": {
+          "name": "text.tekst"
+        },
+        "2": {
+          "name": "keyword.control.list.tekst"
+        },
+        "3": {
+          "name": "markup.list.text.tekst",
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "comment": "Definition terms (? Term)",
+      "name": "markup.definition.tekst",
+      "match": "^([ \\t]*)(\\?)\\s+(.+)$",
+      "captures": {
+        "1": {
+          "name": "text.tekst"
+        },
+        "2": {
+          "name": "keyword.control.definition.tekst"
+        },
+        "3": {
+          "name": "entity.name.function.definition.tekst"
+        }
+      }
+    },
+    {
+      "comment": "Table rows (| col1 | col2)",
+      "name": "markup.table.tekst",
+      "begin": "^\\|",
+      "end": "\\|\\s*$",
+      "patterns": [
+        {
+          "name": "punctuation.separator.table.tekst",
+          "match": "\\|"
+        },
+        {
+          "name": "text.table.cell.tekst",
+          "match": "[^|]+"
+        },
+        {
+          "include": "#inline"
+        }
+      ]
+    },
+    {
+      "comment": "Images (@ path.png \"Caption\" {attrs})",
+      "name": "markup.image.tekst",
+      "match": "^(@)\\s+(\\S+)(\\s+\"[^\"]*\")?(\\s+\\{[^}]*\\})?",
+      "captures": {
+        "1": {
+          "name": "keyword.control.image.tekst"
+        },
+        "2": {
+          "name": "string.quoted.image.path.tekst"
+        },
+        "3": {
+          "name": "string.quoted.image.caption.tekst"
+        },
+        "4": {
+          "name": "string.quoted.image.attrs.tekst"
+        }
+      }
+    },
+    {
+      "comment": "Code blocks (```lang ... ```)",
+      "name": "markup.code.block.tekst",
+      "begin": "^```(\\w*)",
+      "end": "^```$",
+      "captures": {
+        "1": {
+          "name": "entity.name.language.tekst"
+        }
+      },
+      "patterns": [
+        {
+          "name": "string.source.code.block.tekst",
+          "match": ".+"
+        }
+      ]
+    },
+    {
+      "comment": "Inline formatting",
+      "name": "inline.tekst",
+      "patterns": [
+        {
+          "include": "#inline"
+        }
+      ]
+    }
+  ],
+  "repository": {
+    "inline": {
+      "patterns": [
+        {
+          "comment": "Escapes (\\*, \\/, \\[\\\\)",
+          "name": "constant.character.escape.tekst",
+          "match": "\\\\[*\\/\\[\\<]"
+        },
+        {
+          "comment": "Bold (*text*)",
+          "name": "markup.bold.tekst",
+          "match": "\\*(.+?)\\*",
+          "captures": {
+            "1": {
+              "name": "markup.bold.text.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Italic (/text/)",
+          "name": "markup.italic.tekst",
+          "match": "/(.+?)/",
+          "captures": {
+            "1": {
+              "name": "markup.italic.text.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Code (`code`)",
+          "name": "markup.inline.raw.tekst",
+          "match": "`([^`]+?)`",
+          "captures": {
+            "1": {
+              "name": "markup.inline.raw.text.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Key [Key]",
+          "name": "constant.character.keycap.tekst",
+          "match": "\\[([^\\]]+?)\\]",
+          "captures": {
+            "1": {
+              "name": "constant.character.keycap.text.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Variable <var>",
+          "name": "variable.parameter.tekst",
+          "match": "<([^>]+?)>",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.text.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Link [text](url)",
+          "name": "markup.underline.link.tekst",
+          "match": "\\[([^\\]]+?)\\]\\(([^\\)]+?)\\)",
+          "captures": {
+            "1": {
+              "name": "markup.underline.link.text.tekst"
+            },
+            "2": {
+              "name": "string.quoted.link.url.tekst"
+            }
+          }
+        },
+        {
+          "comment": "Ref [text](#anchor)",
+          "name": "markup.underline.link.ref.tekst",
+          "match": "\\[([^\\]]+?)\\]\\(#[^\\)]+?\\)",
+          "captures": {
+            "1": {
+              "name": "markup.underline.link.text.tekst"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "scopeName": "source.tekst",
+  "version": "1.0.0"
+}

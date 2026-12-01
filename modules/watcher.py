@@ -22,6 +22,7 @@ recompiling automatically whenever the source .tkst file is saved.
 import os
 import sys
 import time
+from typing import Optional
 
 from .lexer import Lexer
 from .parser import Parser
@@ -30,6 +31,7 @@ from .md_renderer import render_document as render_markdown
 from .texinfo_renderer import render_document as render_texinfo
 from .pdf_renderer import PDFRenderer
 from .pdf_writer import PDFWriter
+from .pdf_viewer import open_pdf
 
 
 SUPPORTED_OUTPUTS = ('html', 'md', 'texinfo', 'pdf')
@@ -92,10 +94,17 @@ def _compile(input_path: str, output_path: str, fmt: str,
 
 def watch(input_path: str, output_path: str, fmt: str = 'html',
           theme: str = 'light', standalone: bool = True,
-          toc: bool = False, interval: float = 1.0) -> int:
+          toc: bool = False, interval: float = 1.0,
+          open_after_first_build: bool = False,
+          viewer: Optional[str] = None) -> int:
     """Poll the input file for changes and recompile on each save.
 
     Runs until interrupted (Ctrl+C). Returns 0 on clean exit.
+
+    If ``open_after_first_build`` is True and the format is PDF, the
+    viewer is opened after the first successful build. Subsequent rebuilds
+    do not reopen the viewer (most viewers auto-reload when the file
+    changes on disk).
     """
     if fmt not in SUPPORTED_OUTPUTS:
         print('tekst watch: unsupported format %s' % fmt, file=sys.stderr)
@@ -112,6 +121,7 @@ def watch(input_path: str, output_path: str, fmt: str = 'html',
     print('tekst watch: press Ctrl+C to stop.')
 
     last_mtime = None
+    viewer_opened = False
 
     # Initial build
     ok = _compile(input_path, output_path, fmt, theme=theme,
@@ -122,6 +132,9 @@ def watch(input_path: str, output_path: str, fmt: str = 'html',
         except OSError:
             last_mtime = None
         print('tekst watch: initial build complete.')
+        if open_after_first_build and fmt == 'pdf' and not viewer_opened:
+            open_pdf(output_path, viewer=viewer)
+            viewer_opened = True
 
     try:
         while True:
@@ -149,7 +162,8 @@ class Watcher:
     """Object-oriented wrapper around the watch loop."""
 
     def __init__(self, input_path, output_path, fmt='html', theme='light',
-                 standalone=True, toc=False, interval=1.0):
+                 standalone=True, toc=False, interval=1.0,
+                 open_after_first_build=False, viewer=None):
         self.input_path = input_path
         self.output_path = output_path
         self.fmt = fmt
@@ -157,8 +171,12 @@ class Watcher:
         self.standalone = standalone
         self.toc = toc
         self.interval = interval
+        self.open_after_first_build = open_after_first_build
+        self.viewer = viewer
 
     def run(self) -> int:
         return watch(self.input_path, self.output_path, fmt=self.fmt,
                      theme=self.theme, standalone=self.standalone,
-                     toc=self.toc, interval=self.interval)
+                     toc=self.toc, interval=self.interval,
+                     open_after_first_build=self.open_after_first_build,
+                     viewer=self.viewer)

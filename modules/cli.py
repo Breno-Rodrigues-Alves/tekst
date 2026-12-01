@@ -18,12 +18,19 @@
 Supported commands:
   tekst build arquivo.tkst -o saida.html --standalone
   tekst build arquivo.tkst -f md -o saida.md
-  tekst build arquivo.tkst -f pdf -o saida.pdf
+  tekst build arquivo.tkst -f pdf -o saida.pdf [--open] [--viewer NAME]
+  tekst build arquivo.tkst -f info -o saida.info
+  tekst build arquivo.tkst -f xml -o saida.xml
+  tekst build arquivo.tkst -f docbook -o saida_docbook.xml
+  tekst build arquivo.tkst -f html-legacy -o saida_legacy.html
   tekst build arquivo.tkst -f texinfo -o saida.texi
   tekst build arquivo.tkst -f html --theme academic --toc -o saida.html
   tekst check arquivo.tkst
   tekst stats arquivo.tkst
-  tekst watch arquivo.tkst -o saida.pdf
+  tekst watch arquivo.tkst -o saida.pdf [--open] [--viewer NAME]
+  tekst view arquivo.pdf [--viewer NAME]
+  tekst view arquivo.tkst -f pdf -o saida.pdf [--viewer NAME]
+  tekst view --list
   tekst --version
   tekst --help
 """
@@ -31,6 +38,7 @@ Supported commands:
 import argparse
 import sys
 import os
+import tempfile
 
 from .lexer import Lexer
 from .parser import Parser
@@ -39,6 +47,11 @@ from .md_renderer import render_document as render_markdown
 from .texinfo_renderer import render_document as render_texinfo
 from .pdf_renderer import PDFRenderer
 from .pdf_writer import PDFWriter
+from .pdf_viewer import open_pdf, discover_viewers, get_default_viewer, list_viewers
+from .info_renderer import InfoRenderer
+from .xml_renderer import XmlRenderer
+from .docbook_renderer import DocBookRenderer
+from .legacy_html_renderer import LegacyHtmlRenderer
 from .validator import check_file, report as validator_report
 from .stats import analyze_file, format_report as stats_report
 from .watcher import watch
@@ -96,6 +109,37 @@ def cmd_build(args) -> int:
         renderer = PDFRenderer(PDFWriter())
         renderer.render(doc, out_path)
         print("PDF written to: %s" % out_path)
+        if getattr(args, "open", False):
+            from .pdf_viewer import open_pdf
+            open_pdf(out_path, viewer=getattr(args, "viewer", None))
+        return 0
+
+    if fmt == "info":
+        out_path = args.output or (args.input.rsplit(".", 1)[0] + ".info")
+        renderer = InfoRenderer()
+        renderer.render(doc, out_path)
+        print("Info written to: %s" % out_path)
+        return 0
+
+    if fmt == "xml":
+        out_path = args.output or (args.input.rsplit(".", 1)[0] + ".xml")
+        renderer = XmlRenderer()
+        renderer.render(doc, out_path)
+        print("XML written to: %s" % out_path)
+        return 0
+
+    if fmt == "docbook":
+        out_path = args.output or (args.input.rsplit(".", 1)[0] + "_docbook.xml")
+        renderer = DocBookRenderer()
+        renderer.render(doc, out_path)
+        print("DocBook written to: %s" % out_path)
+        return 0
+
+    if fmt in ("html-legacy", "old-html"):
+        out_path = args.output or (args.input.rsplit(".", 1)[0] + "_legacy.html")
+        renderer = LegacyHtmlRenderer()
+        renderer.render(doc, out_path)
+        print("Legacy HTML written to: %s" % out_path)
         return 0
 
     # HTML (default)
@@ -201,12 +245,63 @@ def cmd_stats(args) -> int:
 
 
 # ---------------------------------------------------------------------- #
+# view
+# ---------------------------------------------------------------------- #
+def cmd_view(args) -> int:
+    from .pdf_viewer import open_pdf, list_viewers
+
+    if getattr(args, "list", False):
+        print(list_viewers())
+        return 0
+
+    input_path = args.input
+    if not input_path:
+        print('tekst view: input file required (or use --list).',
+              file=sys.stderr)
+        return 1
+    is_tkst = input_path.lower().endswith('.tkst')
+
+    if is_tkst:
+        # Compile to a temporary PDF, then open it.
+        text = _read_file(input_path)
+        doc = _parse_tkst(text)
+        fmt = getattr(args, "format", "pdf") or "pdf"
+        if fmt != "pdf":
+            print('tekst view: .tkst input requires -f pdf (default).',
+                  file=sys.stderr)
+            return 1
+
+        out_path = args.output
+        if not out_path:
+            # Persistent temp PDF in a dedicated subdirectory so any
+            # external viewer (including Flatpak/Snap apps and browsers)
+            # can read it after the CLI exits without ERR_FILE_NOT_FOUND.
+            preview_dir = os.path.join('/tmp', 'tekst-preview')
+            os.makedirs(preview_dir, exist_ok=True)
+            base_name = os.path.splitext(os.path.basename(input_path))[0]
+            out_path = os.path.join(preview_dir, base_name + '.pdf')
+
+        renderer = PDFRenderer(PDFWriter())
+        renderer.render(doc, out_path)
+        print("PDF written to: %s" % out_path)
+
+        # Persistent file: do NOT remove after opening — external viewers
+        # run asynchronously and need the file to remain on disk.
+        open_pdf(out_path, viewer=getattr(args, "viewer", None))
+        return 0
+
+    # It's a PDF (or any file): open directly.
+    return open_pdf(input_path, viewer=getattr(args, "viewer", None))
+
+
+# ---------------------------------------------------------------------- #
 # watch
 # ---------------------------------------------------------------------- #
 def cmd_watch(args) -> int:
     return watch(args.input, args.output, fmt=args.format,
                  theme=args.theme, standalone=args.standalone,
-                 toc=args.toc)
+                 toc=args.toc, open_after_first_build=getattr(args, "open", False),
+                 viewer=getattr(args, "viewer", None))
 
 
 # ---------------------------------------------------------------------- #
@@ -226,7 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_build = sub.add_parser("build", help="compile a .tkst file to HTML, MD, PDF or Texinfo")
     p_build.add_argument("input", help="input .tkst file")
     p_build.add_argument("-o", "--output", help="output file")
-    p_build.add_argument("-f", "--format", choices=["html", "md", "pdf", "texinfo"],
+    p_build.add_argument("-f", "--format", choices=["html", "md", "pdf", "texinfo", "info", "xml", "docbook", "html-legacy", "old-html"],
                          default="html", help="output format (default: html)")
     p_build.add_argument("--standalone", action="store_true", default=True,
                          help="standalone HTML5 with embedded CSS (default)")
@@ -236,6 +331,9 @@ def build_parser() -> argparse.ArgumentParser:
                          default="light", help="HTML theme (default: light)")
     p_build.add_argument("--toc", action="store_true", default=False,
                          help="include a table of contents (HTML only)")
+    p_build.add_argument("--open", action="store_true", default=False,
+                         help="open the output PDF in a viewer after building (PDF only)")
+    p_build.add_argument("--viewer", help="specific viewer to use with --open")
     p_build.set_defaults(func=cmd_build)
 
     # ast
@@ -267,7 +365,21 @@ def build_parser() -> argparse.ArgumentParser:
                          help="emit only the HTML body")
     p_watch.add_argument("--toc", action="store_true", default=False,
                          help="include a table of contents (HTML only)")
+    p_watch.add_argument("--open", action="store_true", default=False,
+                         help="open the output PDF in a viewer after the first successful build (PDF only)")
+    p_watch.add_argument("--viewer", help="specific viewer to use with --open")
     p_watch.set_defaults(func=cmd_watch)
+
+    # view
+    p_view = sub.add_parser("view", help="open a PDF (or compile .tkst to PDF and open it)")
+    p_view.add_argument("input", nargs='?', help="input PDF or .tkst file")
+    p_view.add_argument("-o", "--output", help="output PDF path (required when input is .tkst and you want to keep it)")
+    p_view.add_argument("-f", "--format", choices=["pdf"],
+                        default="pdf", help="output format when compiling .tkst (default: pdf)")
+    p_view.add_argument("--viewer", help="specific viewer to use")
+    p_view.add_argument("--list", action="store_true", default=False,
+                        help="list all detected PDF viewers and exit")
+    p_view.set_defaults(func=cmd_view)
 
     return parser
 

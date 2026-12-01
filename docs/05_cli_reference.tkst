@@ -5,14 +5,18 @@
 
 = CLI Reference
 
-The `tekst` command-line compiler converts `.tkst` files to HTML5, standard Markdown, and prints the abstract syntax tree for inspection.
+The `tekst` command-line compiler converts `.tkst` files to HTML5, standard Markdown, native PDF 1.4, GNU Info, native XML, DocBook 5.0 XML, and legacy HTML. It also prints the abstract syntax tree and can open PDFs in any installed viewer.
 
 == Synopsis
 
 ```bash
 tekst [--version] [--help]
-tekst build INPUT [-o OUTPUT] [-f FORMAT] [--standalone|--no-standalone] [--theme THEME]
+tekst build INPUT [-o OUTPUT] [-f FORMAT] [--standalone|--no-standalone] [--theme THEME] [--open] [--viewer NAME]
 tekst ast INPUT
+tekst check INPUT
+tekst stats INPUT
+tekst watch INPUT -o OUTPUT [-f FORMAT] [--open] [--viewer NAME]
+tekst view INPUT [-o OUTPUT] [--viewer NAME] [--list]
 ```
 
 == Global Flags
@@ -24,7 +28,7 @@ tekst ast INPUT
 
 == `tekst build`
 
-Compile a `.tkst` file into HTML5 or Markdown.
+Compile a `.tkst` file into HTML5, Markdown, PDF, Texinfo, GNU Info, native XML, DocBook 5.0, or legacy HTML.
 
 ```bash
 tekst build file.tkst -o output.html --standalone
@@ -34,10 +38,13 @@ tekst build file.tkst -o output.html --standalone
 | :--- | :--- | :--- |
 | `INPUT` | (required) | Path to the `.tkst` input file |
 | `-o`, `--output` | `<input>.html` or `<input>.md` | Path to the output file |
-| `-f`, `--format` | `html` | Output format: `html` or `md` |
+| `-f`, `--format` | `html` | Output format: `html`, `md`, `pdf`, `texinfo`, `info`, `xml`, `docbook`, or `html-legacy` |
 | `--standalone` | `true` | Emit a complete HTML5 document with embedded CSS |
 | `--no-standalone` | — | Emit only the HTML body fragment |
-| `--theme` | `light` | HTML color theme: `light` or `dark` |
+| `--theme` | `light` | HTML color theme: `light`, `dark`, `academic`, or `terminal` |
+| `--toc` | `false` | Include a table of contents (HTML only) |
+| `--open` | `false` | Open the output PDF in a viewer after building (PDF only) |
+| `--viewer` | — | Specific viewer to use with `--open` |
 
 Examples:
 
@@ -53,7 +60,70 @@ tekst build guide.tkst -o fragment.html --no-standalone
 
 # Standard Markdown output
 tekst build guide.tkst -f md -o guide.md
+
+# Build native PDF 1.4
+tekst build guide.tkst -f pdf -o guide.pdf
+
+# Build PDF and open it immediately in the default viewer
+tekst build guide.tkst -f pdf -o guide.pdf --open
+
+# Build PDF and open it in a specific viewer
+tekst build guide.tkst -f pdf -o guide.pdf --open --viewer okular
+
+# Build GNU Texinfo
+tekst build guide.tkst -f texinfo -o guide.texi
+
+# Build GNU Info
+tekst build guide.tkst -f info -o guide.info
+
+# Build native structured XML
+tekst build guide.tkst -f xml -o guide.xml
+
+# Build DocBook 5.0 XML
+tekst build guide.tkst -f docbook -o guide_docbook.xml
+
+# Build legacy HTML 4.01 Transitional
+tekst build guide.tkst -f html-legacy -o guide_legacy.html
 ```
+
+== `tekst view`
+
+Open a PDF file in a viewer, or compile a `.tkst` to PDF and open it.
+
+```bash
+tekst view manual.pdf
+tekst view manual.pdf --viewer okular
+tekst view guide.tkst -f pdf -o guide.pdf --viewer zathura
+tekst view --list
+```
+
+| Flag | Meaning |
+| :--- | :--- |
+| `INPUT` | Path to a `.pdf` or `.tkst` file |
+| `-o`, `--output` | Output PDF path (when compiling `.tkst` and you want to keep it) |
+| `-f`, `--format` | Output format when compiling `.tkst` (default: `pdf`) |
+| `--viewer` | Specific viewer to use (e.g. `okular`, `zathura`, `evince`) |
+| `--list` | List all detected PDF viewers and exit |
+
+When the input is a `.tkst` file and no `-o` is given, a temporary PDF is created, opened, and then removed.
+
+== `tekst watch`
+
+Watch a `.tkst` file and recompile on every save.
+
+```bash
+tekst watch file.tkst -o output.pdf
+```
+
+| Flag | Default | Meaning |
+| :--- | :--- | :--- |
+| `INPUT` | (required) | Path to the `.tkst` input file |
+| `-o`, `--output` | (required) | Path to the output file |
+| `-f`, `--format` | `html` | Output format |
+| `--open` | `false` | Open the output PDF in a viewer after the first successful build |
+| `--viewer` | — | Specific viewer to use with `--open` |
+
+When `--open` is used with PDF output, the viewer opens once after the initial build. Subsequent auto-reloads are handled by the viewer itself (Okular, Evince, Zathura, etc. all reload automatically when the file changes on disk).
 
 == `tekst ast`
 
@@ -72,6 +142,28 @@ Paragraph(parts=[('text', 'Welcome to Tekst', None)])
 Block(kind='note', parts=[('text', 'Read the manual first.', None)])
 ```
 
+== `tekst check`
+
+Validate a `.tkst` document (broken links, missing images, metadata).
+
+```bash
+tekst check file.tkst
+```
+
+== `tekst stats`
+
+Show document statistics (word count, heading count, etc.).
+
+```bash
+tekst stats file.tkst
+```
+
+== Environment Variables
+
+| Variable | Meaning |
+| :--- | :--- |
+| `TEKST_PDF_VIEWER` | Preferred PDF viewer (e.g. `zathura`, `okular`). Overrides auto-detection. |
+
 == `tekst --version` and `tekst --help`
 
 ```bash
@@ -79,7 +171,7 @@ tekst --version
 tekst 1.0.0
 
 tekst --help
-usage: tekst [-h] [--version] {build,ast} ...
+usage: tekst [-h] [--version] {build,ast,check,stats,watch,view} ...
 ```
 
 == Installation of the `tekst` Executable

@@ -24,6 +24,7 @@ import shutil
 import subprocess
 from pathlib import Path
 import compileall
+import pwd
 
 MIN_PYTHON = (3, 10)
 PROJECT_NAME = "tekst"
@@ -84,13 +85,27 @@ def reexec_with_sudo() -> None:
 
 def install_paths(user: bool):
     if user:
-        base = Path.home() / ".local"
+        base = _resolve_home() / ".local"
     else:
         base = Path("/usr/local")
     # .../<base>/tekst/  (contains the modules/ folder directly)
     lib_dir = base / LIB_SUBDIR
     bin_dir = base / "bin"
     return base, lib_dir, bin_dir
+
+
+def _resolve_home() -> Path:
+    """Resolve the home directory for user installs.
+
+    When running as root via sudo with SUDO_USER set and --user flag,
+    resolve the real user's home directory instead of /root.
+    """
+    if os.geteuid() == 0 and os.environ.get("SUDO_USER"):
+        try:
+            return Path(pwd.getpwnam(os.environ["SUDO_USER"]).pw_dir)
+        except KeyError:
+            pass
+    return Path.home()
 
 
 def do_install(user: bool, uninstall: bool = False) -> None:
@@ -168,10 +183,14 @@ def main(argv=None) -> int:
     user = "--user" in argv
 
     if uninstall:
-        # Uninstall from both common locations for complete removal
-        for user_flag in (False, True):
-            base, _, bin_dir = install_paths(user_flag)
+        if user:
+            base, _, bin_dir = install_paths(True)
             do_uninstall(base, bin_dir)
+        else:
+            # Uninstall from both common locations for complete removal
+            for user_flag in (False, True):
+                base, _, bin_dir = install_paths(user_flag)
+                do_uninstall(base, bin_dir)
         return 0
 
     if not is_root() and not user:

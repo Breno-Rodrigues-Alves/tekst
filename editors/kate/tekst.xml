@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE syntax SYSTEM "https://linux.die.net/ken/ksyntaxhighlighting.dtd">
+<syntax name="Tekst" extensions="*.tkst" mimetype="text/x-tekst" version="1.0" author="Breno Rodrigues Alves" license="GPL-3.0-or-later">
+  <author>
+    <name>Breno Rodrigues Alves</name>
+    <email>breno@example.com</email>
+  </author>
+  <description>Syntax highlighting for Tekst markup language</description>
+  
+  <!-- Metadata lines (: key: value) -->
+  <rule>
+    <attributeList>
+      <attribute name="keyword" String=":"/>
+      <attribute name="dataType" String="[a-zA-Z_][a-zA-Z0-9_]*"/>
+      <attribute name="normal" String=":.*"/>
+    </attributeList>
+    <contextRef>metadata</contextRef>
+    <beginRule>
+      <lookAhead>
+        <literalString>:</literalString>
+      </lookAhead>
+    </beginRule>
+    <endRule>
+      <attributeName>normal</attributeName>
+    </endRule>
+  </rule>
+
+  <context name="metadata" attribute="normal">
+    <keyword attribute="keyword">:</keyword>
+    <dataType attribute="dataType">[a-zA-Z_][a-zA-Z0-9_]*</dataType>
+    <literalString attribute="normal">:</literalString>
+    <whitespace />
+  </context>
+
+  <!-- Headings (=, ==, ===) -->
+  <rule>
+    <lookAhead>
+      <literalString>=</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="heading" String="={1,3}"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Semantic blocks (! note, ! warn, ! quote) -->
+  <rule>
+    <lookAhead>
+      <literalString>!</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="keyword" String="!"/>
+        <attribute name="dataType" String="note|warn|quote"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Lists (- item, # item) -->
+  <rule>
+    <lookAhead>
+      <or>
+        <literalString>-</literalString>
+        <literalString>#</literalString>
+      </or>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="keyword" String="[-#]"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Definition terms (? Term) -->
+  <rule>
+    <lookAhead>
+      <literalString>?</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="keyword" String="?"/>
+        <attribute name="function" String=".+"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Tables (| col1 | col2) -->
+  <rule>
+    <lookAhead>
+      <literalString>|</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="operator" String="|"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Images (@ path.png "Caption" {attrs}) -->
+  <rule>
+    <lookAhead>
+      <literalString>@</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="keyword" String="@"/>
+        <attribute name="string" String="\S+"/>
+        <attribute name="string" String="&quot;[^&quot;]*&quot;"/>
+        <attribute name="string" String="\{[^}]*\}/"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Code blocks (```lang ... ```) -->
+  <rule>
+    <lookAhead>
+      <literalString>```</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="keyword" String="```"/>
+        <attribute name="dataType" String="\w*"/>
+      </attributeList>
+    </beginRule>
+    <endRule>
+      <lookAhead>
+        <literalString>```</literalString>
+      </lookAhead>
+    </endRule>
+  </rule>
+
+  <!-- Bold (*text*) -->
+  <rule>
+    <lookAhead>
+      <literalString>*</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="normal" String="\*"/>
+      </attributeList>
+    </beginRule>
+    <endRule>
+      <lookAhead>
+        <literalString>*</literalString>
+      </lookAhead>
+    </endRule>
+  </rule>
+
+  <!-- Italic (/text/) -->
+  <rule>
+    <lookAhead>
+      <literalString>/</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="normal" String="/"/>
+      </attributeList>
+    </beginRule>
+    <endRule>
+      <lookAhead>
+        <literalString>/</literalString>
+      </lookAhead>
+    </endRule>
+  </rule>
+
+  <!-- Code (`code`) -->
+  <rule>
+    <lookAhead>
+      <literalString>`</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="dataType" String="`"/>
+      </attributeList>
+    </beginRule>
+    <endRule>
+      <lookAhead>
+        <literalString>`</literalString>
+      </lookAhead>
+    </endRule>
+  </rule>
+
+  <!-- Key [Key] -->
+  <rule>
+    <lookAhead>
+      <literalString>[</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="dataType" String="\[[^\]]*\]"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Variable <var> -->
+  <rule>
+    <lookAhead>
+      <literalString>&lt;</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="dataType" String="&lt;[^&gt;]*&gt;"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Link [text](url) -->
+  <rule>
+    <lookAhead>
+      <literalString>[</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="normal" String="\[[^\]]*\]"/>
+        <attribute name="string" String="\([^\)]*\)"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+
+  <!-- Escapes (\*, \/, \[, \<) -->
+  <rule>
+    <lookAhead>
+      <literalString>\</literalString>
+    </lookAhead>
+    <beginRule>
+      <attributeList>
+        <attribute name="special" String="\\[*\/\[&lt;]"/>
+      </attributeList>
+    </beginRule>
+  </rule>
+  
+</syntax>

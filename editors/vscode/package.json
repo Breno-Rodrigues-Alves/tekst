@@ -1,0 +1,39 @@
+{
+  "name": "Tekst",
+  "displayName": "Tekst Syntax Highlighting",
+  "description": "Syntax highlighting for Tekst (.tkst) markup language",
+  "version": "1.0.0",
+  "publisher": "breno-rodrigues-alves",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "tekst",
+        "aliases": [
+          "Tekst",
+          "tekst"
+        ],
+        "extensions": [
+          ".tkst"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/tekst-light.svg",
+          "dark": "./icons/tekst-dark.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "tekst",
+        "scopeName": "source.tekst",
+        "path": "./syntaxes/tekst.tmLanguage.json"
+      }
+    ]
+  }
+}

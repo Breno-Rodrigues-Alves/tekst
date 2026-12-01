@@ -89,10 +89,32 @@ def _wrap_text(text: str, font: str, size: float, max_width: float):
     return lines or ['']
 
 
+def _sanitize_pdf_text(text: str) -> str:
+    """Convert common typographic Unicode characters to safe ASCII/Latin-1
+    equivalents, then apply a latin-1 replace fallback so that no Unicode
+    character (emojis, arrows, ...) can ever raise UnicodeEncodeError when the
+    text is encoded to latin-1 for the PDF content stream."""
+    replacements = {
+        '\u2014': '--',   # — em dash
+        '\u2013': '-',    # – en dash
+        '\u2018': "'",    # ‘ left single quotation mark
+        '\u2019': "'",    # ’ right single quotation mark
+        '\u201c': '"',    # “ left double quotation mark
+        '\u201d': '"',    # ” right double quotation mark
+        '\u2026': '...',  # … horizontal ellipsis
+        '\u2022': '*',    # • bullet
+        '\u2192': '->',   # → rightwards arrow
+    }
+    for char, replacement in replacements.items():
+        text = text.replace(char, replacement)
+    return text.encode('latin-1', errors='replace').decode('latin-1')
+
+
 class PDFRenderer:
     def __init__(self, writer: PDFWriter = None):
         self.writer = writer or PDFWriter()
-        self.margin = 72.0          # 1 inch
+        self.margin = 72.0          # 1 inch (top/side)
+        self.margin_bottom = 72.0   # 1 inch (bottom)
         self.content_width = A4_WIDTH - 2 * self.margin
         self.y = A4_HEIGHT - self.margin
         self.page_font = 'F1'
@@ -118,7 +140,7 @@ class PDFRenderer:
         lines = []
         for cmd, args in self._pending_content:
             lines.append(cmd % args)
-        content = ('\n'.join(lines) + '\n').encode('latin-1')
+        content = _sanitize_pdf_text('\n'.join(lines) + '\n').encode('latin-1')
         stream_obj_num = self.writer.stream_obj({}, content)
         self.writer.set_page_content(self._current_page, stream_obj_num)
         self._pending_content = []
@@ -225,6 +247,7 @@ class PDFRenderer:
         space_before = 18 if node.level == 1 else 14
         if self._need_space(space_before + size + 6):
             self._new_page()
+        self._move_down(space_before)
         self._show_text(self.margin, self.y, node.text, font, size)
         self._move_down(size + 6)
 
@@ -245,9 +268,10 @@ class PDFRenderer:
         # Reserve space: label + wrapped text
         est_lines = max(1, len(_wrap_text(text, block_font, block_size,
                                           self.content_width - 40)))
-        needed = 14 + est_lines * self.leading + 10
+        needed = 14 + est_lines * self.leading + 10 + 6  # +6 top padding
         if self._need_space(needed):
             self._new_page()
+        self._move_down(6)  # top padding inside the block
 
         # Left border bar
         bar_x = self.margin - 10
@@ -274,11 +298,14 @@ class PDFRenderer:
             label = (marker % idx) if node.ordered else marker
             if self._need_space(self.leading + 6):
                 self._new_page()
+            # Marker bullet at left margin
             self._show_text(self.margin, self.y, label, 'F1', self.page_size)
+            # Item text indented +14pt
             self._draw_wrapped(text, self.page_font, self.page_size,
-                               self.leading, x=self.margin + 20,
-                               max_width=self.content_width - 20)
-            self._move_down(2)
+                               self.leading, x=self.margin + 14,
+                               max_width=self.content_width - 14)
+            # Decrement y after each item so they never share a line
+            self._move_down(self.leading + 2)
 
     def _render_definition_list(self, node: DefinitionList):
         for item in node.items:
@@ -311,16 +338,23 @@ class PDFRenderer:
 
         x = self.margin
         y = self.y
-        # Header
-        self._emit('%.2f %.2f %.2f %.2f re S', x, y - header_height,
-                   self.content_width, header_height)
-        for i, cell in enumerate(header_cells):
-            cx = x + i * col_width + 4
-            self._show_text(cx, y - 12, cell.text, 'F2', self.page_size)
-        y -= header_height
+
+        def draw_table_header(cur_y):
+            self._emit('%.2f %.2f %.2f %.2f re S', x, cur_y - header_height,
+                       self.content_width, header_height)
+            for i, cell in enumerate(header_cells):
+                cx = x + i * col_width + 4
+                self._show_text(cx, cur_y - 12, cell.text, 'F2', self.page_size)
+            return cur_y - header_height
+
+        y = draw_table_header(y)
 
         # Data rows
         for row in node.rows:
+            if y - row_height < self.margin_bottom:
+                self._new_page()
+                y = self.y
+                y = draw_table_header(y)
             for i, cell in enumerate(row.cells):
                 cx = x + i * col_width + 4
                 text = self._inline_parts(cell.parts) or cell.text
@@ -348,18 +382,40 @@ class PDFRenderer:
 
     def _render_code_block(self, node: CodeBlock):
         code = node.code
-        lines = code.split('\n') if code else ['']
-        if self._need_space(len(lines) * 14 + 14):
+        raw_lines = code.split('\n') if code else ['']
+        line_height = 14
+        font_size = 9
+        padding = 8
+        # Wrap code lines to fit within content width
+        wrapped_lines = []
+        for line in raw_lines:
+            wrapped = _wrap_text(line, 'F4', font_size, self.content_width)
+            wrapped_lines.extend(wrapped)
+        box_height = len(wrapped_lines) * line_height + (2 * padding)
+        x = self.margin - 4
+        width = self.content_width + 8
+        y_top = self.y
+        y_bottom = y_top - box_height
+        needed = box_height + 10
+        if self._need_space(needed):
             self._new_page()
-        # Code block background
-        block_h = len(lines) * 14 + 10
-        self._emit('%.2f %.2f %.2f %.2f re f', self.margin - 4,
-                   self.y - block_h, self.content_width + 8, block_h)
-        text_y = self.y - 8
-        for line in lines:
-            if self._need_space(14):
+            y_top = self.y
+            y_bottom = y_top - box_height
+        # Code block background: light gray fill + subtle gray border (q/Q save/restore)
+        self._emit('q 0.94 0.94 0.96 rg 0.80 0.80 0.84 RG 0.5 w %.2f %.2f %.2f %.2f re B Q',
+                   x, y_bottom, width, box_height)
+        # Restore dark text fill color before rendering code lines
+        self._emit('0.10 0.10 0.10 rg')
+        text_y = y_top - padding - font_size
+        for line in wrapped_lines:
+            if self._need_space(line_height):
                 self._new_page()
-                text_y = self.y - 8
-            self._show_text(self.margin, text_y, line, 'F4', 9)
-            text_y -= 14
-        self.y = text_y - 6
+                y_top = self.y
+                y_bottom = y_top - box_height
+                self._emit('q 0.94 0.94 0.96 rg 0.80 0.80 0.84 RG 0.5 w %.2f %.2f %.2f %.2f re B Q',
+                           x, y_bottom, width, box_height)
+                self._emit('0.10 0.10 0.10 rg')
+                text_y = y_top - padding - font_size
+            self._show_text(self.margin, text_y, line, 'F4', font_size)
+            text_y -= line_height
+        self.y = y_bottom - 10

@@ -31,6 +31,22 @@ A4_WIDTH = 595
 A4_HEIGHT = 842
 
 
+class PDFName:
+    """A PDF name object (e.g. /FlateDecode, /Font, /Catalog).
+
+    PDF names are atomic symbols starting with a slash, distinct from literal
+    strings delimited by parentheses.
+    """
+
+    __slots__ = ('name',)
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def __repr__(self):
+        return '/%s' % self.name
+
+
 def pdf_escape_literal(text: str) -> str:
     """Escape a string for a PDF literal string delimited by parentheses."""
     out = []
@@ -47,6 +63,17 @@ def pdf_escape_literal(text: str) -> str:
         else:
             out.append(ch)
     return ''.join(out)
+
+
+def _sanitize_for_pdf(text: str) -> str:
+    """Sanitize text for latin-1 PDF encoding using the renderer helper.
+
+    Imported lazily to avoid a circular import: pdf_renderer.py imports from
+    pdf_writer.py, so this is resolved only at call time (by then pdf_renderer
+    is fully loaded).
+    """
+    from .pdf_renderer import _sanitize_pdf_text
+    return _sanitize_pdf_text(text)
 
 
 class PDFWriter:
@@ -72,19 +99,20 @@ class PDFWriter:
 
     def dict_obj(self, dictionary: dict) -> int:
         """Create an indirect object from a PDF dictionary."""
-        return self._emit(self._encode_dict(dictionary).encode('latin-1'))
+        return self._emit(_sanitize_for_pdf(self._encode_dict(dictionary)).encode('latin-1'))
 
     def stream_obj(self, dictionary: dict, data: bytes) -> int:
         """Create an indirect stream object (zlib-compressed)."""
         compressed = zlib.compress(data)
         d = dict(dictionary)
+        d['Filter'] = PDFName('FlateDecode')
         d['Length'] = len(compressed)
-        header = self._encode_dict(d).encode('latin-1')
+        header = _sanitize_for_pdf(self._encode_dict(d)).encode('latin-1')
         return self._emit(b''.join([
             header,
             b'stream\n',
             compressed,
-            b'\nendstream\n',
+            b'endstream\n',
         ]))
 
     def _encode_dict(self, dictionary: dict) -> str:
@@ -99,17 +127,23 @@ class PDFWriter:
     def _encode_value(self, value) -> str:
         if isinstance(value, bool):
             return 'true' if value else 'false'
+        # Raw numeric literal (MediaBox coordinates, Count, Length)
         if isinstance(value, (int, float)):
             return repr(value)
         if isinstance(value, str):
             return '(%s)' % pdf_escape_literal(value)
         if isinstance(value, bytes):
             return '<%s>' % value.hex()
+        # PDF name object: /Name
+        if isinstance(value, PDFName):
+            return '/' + value.name
+        # Indirect reference to another object: (num, 0) -> "num 0 R"
+        if isinstance(value, tuple):
+            return '%d 0 R' % value[0]
+        if isinstance(value, dict):
+            return self._encode_dict(value)
         if isinstance(value, list):
             return '[' + ' '.join(self._encode_value(item) for item in value) + ']'
-        # Indirect reference: pass the object number (int) or (num, 0)
-        if isinstance(value, int):
-            return '%d 0 R' % value
         return '()'
 
     # ------------------------------------------------------------------ #
@@ -121,10 +155,10 @@ class PDFWriter:
             return self.font_refs[font_name]
         self.font_entries.append((font_name, basefont))
         obj_num = self.dict_obj({
-            'Type': 'Font',
-            'Subtype': 'Type1',
-            'BaseFont': basefont,
-            'Encoding': 'WinAnsiEncoding',
+            'Type': PDFName('Font'),
+            'Subtype': PDFName('Type1'),
+            'BaseFont': PDFName(basefont),
+            'Encoding': PDFName('WinAnsiEncoding'),
         })
         self.font_refs[font_name] = obj_num
         return obj_num
@@ -132,7 +166,7 @@ class PDFWriter:
     def add_page(self, width: float = A4_WIDTH, height: float = A4_HEIGHT) -> int:
         """Append a blank page. Returns the page object number."""
         page_num = self.dict_obj({
-            'Type': 'Page',
+            'Type': PDFName('Page'),
             'Parent': 0,  # patched later when the page tree is built
             'MediaBox': [0, 0, width, height],
             'Resources': None,  # patched later
@@ -160,9 +194,9 @@ class PDFWriter:
         font_map = {}
         for font_name, _basefont in self.font_entries:
             obj_num = self.font_refs[font_name]
-            font_map[font_name] = obj_num
+            font_map[font_name] = (obj_num, 0)
         return {
-            'Type': 'XObject',  # placeholder replaced below
+            'Type': PDFName('XObject'),  # placeholder replaced below
             'Font': font_map,
         }
 
@@ -172,35 +206,35 @@ class PDFWriter:
         for page_num in self.page_refs:
             kids.append(page_num)
         self.pages_obj_num = self.dict_obj({
-            'Type': 'Pages',
-            'Kids': kids,
+            'Type': PDFName('Pages'),
+            'Kids': [(k, 0) for k in kids],
             'Count': len(kids),
             'MediaBox': [0, 0, A4_WIDTH, A4_HEIGHT],
         })
 
         for page_num in self.page_refs:
             resources = self._resource_patches.get(page_num, {
-                'Font': self.font_refs,
+                'Font': {name: (obj, 0) for name, obj in self.font_refs.items()},
             })
             contents = self._content_patches.get(page_num)
             patch = {
-                'Parent': self.pages_obj_num,
+                'Parent': (self.pages_obj_num, 0),
                 'Resources': resources,
             }
             if contents is not None:
-                patch['Contents'] = contents
+                patch['Contents'] = (contents, 0)
             # Re-emit the page object with the patched dictionary.
             # We replace the earlier placeholder object.
             for idx, (num, _data) in enumerate(self.objects):
                 if num == page_num:
                     self.objects[idx] = (page_num,
-                                         self._encode_dict(patch).encode('latin-1'))
+                                         _sanitize_for_pdf(self._encode_dict(patch)).encode('latin-1'))
                     break
 
     def _build_catalog(self) -> int:
         return self.dict_obj({
-            'Type': 'Catalog',
-            'Pages': self.pages_obj_num,
+            'Type': PDFName('Catalog'),
+            'Pages': (self.pages_obj_num, 0),
         })
 
     def write(self, path: str) -> int:
@@ -217,8 +251,8 @@ class PDFWriter:
 
         # Build resources object shared by all pages.
         fonts_resource = {
-            'Type': 'XObject',
-            'Font': dict(self.font_refs),
+            'Type': PDFName('XObject'),
+            'Font': {name: (obj, 0) for name, obj in self.font_refs.items()},
         }
         fonts_resource_obj_num = self.dict_obj(fonts_resource)
 
