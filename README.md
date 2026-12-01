@@ -18,7 +18,7 @@ the `LICENSE` file at the repository root.
 * **8 export targets** — HTML5 with CSS themes (default, dark, academic, terminal), HTML 4.01 Transitional (classic), standard Markdown, native PDF 1.4, GNU Info (`.info` with Tag Table), GNU Texinfo (`.texi`), native XML, and DocBook XML 5.0.
 * **Native PDF viewer detection** — `tekst view` detects and opens PDFs in Okular, Evince, Zathura, MuPDF, browsers, and more, with smart priority for dedicated viewers over browsers.
 * **CLI toolset** — `build`, `view`, `check`, `stats`, `watch`, `ast`, plus `--version` and `--help`.
-* **Editor syntax highlighting** — VS Code, Vim/Neovim, Sublime Text, Zed, GitHub Linguist, and Kate/KWrite via `editors/`.
+* **Editor syntax highlighting** — VS Code, Vim/Neovim, Kate/KWrite, GNU Emacs, GNU Nano, Micro, Helix, and Sublime Text via `editors/`.
 
 ## Comparison Table (Markdown vs. Texinfo vs. Tekst)
 
@@ -36,7 +36,7 @@ the `LICENSE` file at the repository root.
 | GNU Info with Tag Table | No | Yes | Yes |
 | Native PDF viewer (`tekst view`) | No | No | Yes |
 | CLI tools | Limited | Limited | `build`, `view`, `check`, `stats`, `watch`, `ast` |
-| Editor syntax highlighting | Common | Limited | VS Code, Vim/Neovim, Kate/KWrite |
+| Editor syntax highlighting | Common | Limited | VS Code, Vim/Neovim, Kate/KWrite, Emacs, Nano, Micro, Helix, Sublime Text |
 
 ## Quick Syntax Cheat Sheet
 
@@ -170,19 +170,31 @@ under the `editors/` directory:
 
 ```
 editors/
-├── vscode/
+├── install_syntax.py                   # Pure-Python installer (GPLv3)
+├── vscode/                             # VS Code / TextMate grammar
 │   ├── package.json
 │   ├── language-configuration.json
 │   └── syntaxes/
 │       └── tekst.tmLanguage.json
-├── vim/
+├── vim/                                # Vim / Neovim syntax
 │   ├── ftdetect/
 │   │   └── tekst.vim
 │   └── syntax/
 │       └── tekst.vim
-├── kate/
+├── kate/                               # Kate / KWrite (KSyntaxHighlighting)
 │   └── tekst.xml
-└── install_syntax.py
+├── emacs/                              # GNU Emacs major mode
+│   └── tekst-mode.el
+├── nano/                               # GNU Nano syntax
+│   └── tekst.nanorc
+├── micro/                              # Micro editor syntax
+│   └── tekst.yaml
+├── helix/                              # Helix language configuration
+│   └── tekst.toml
+├── geany/                              # Geany filetype definition
+│   └── filetypes.tekst.conf
+└── sublime/                            # Sublime Text 3/4 syntax
+    └── Tekst.sublime-syntax
 ```
 
 ### Supported editors
@@ -190,6 +202,12 @@ editors/
 * **VS Code** (and TextMate-compatible: Sublime Text, Zed, GitHub Linguist)
 * **Vim / Neovim**
 * **Kate / KWrite** (KDE)
+* **GNU Emacs** — `tekst-mode.el` major mode with `auto-mode-alist` for `.tkst`
+* **GNU Nano** — `tekst.nanorc` (include it in your `~/.nanorc`)
+* **Micro** — `tekst.yaml` syntax definition
+* **Helix** — `tekst.toml` language configuration
+* **Geany** — `filetypes.tekst.conf` filetype definition
+* **Sublime Text 3/4** — `Tekst.sublime-syntax` native YAML syntax
 
 ### Installation
 
@@ -199,20 +217,28 @@ Run the installer script from the project root:
 python3 editors/install_syntax.py
 ```
 
-The script detects which editors you have installed (`~/.vscode/extensions`,
-`~/.config/nvim`, `~/.vim`, `~/.local/share/org.kde.syntax-highlighting/syntax`)
-and copies the syntax files to the right locations.
+Useful flags:
 
-### Manual installation
+```bash
+# List supported editors and which are detected on your system
+python3 editors/install_syntax.py --list
 
-* **VS Code:** Copy `editors/vscode/` contents to
-  `~/.vscode/extensions/tekst-syntax-highlighting/`
-* **Vim/Neovim:** Copy `editors/vim/syntax/tekst.vim` to
-  `~/.vim/syntax/` (or `~/.config/nvim/syntax/`) and
-  `editors/vim/ftdetect/tekst.vim` to `~/.vim/ftdetect/`
-  (or `~/.config/nvim/ftdetect/`)
-* **Kate/KWrite:** Copy `editors/kate/tekst.xml` to
-  `~/.local/share/org.kde.syntax-highlighting/syntax/`
+# Remove Tekst syntax files from all supported editor locations
+python3 editors/install_syntax.py --uninstall
+```
+
+The script detects which editors you have installed and copies the syntax
+files to the right locations:
+
+* **VS Code:** `~/.vscode/extensions/tekst-syntax-highlighting/`
+* **Vim/Neovim:** `~/.vim/` or `~/.config/nvim/` (`syntax/` + `ftdetect/`)
+* **Kate/KWrite:** `~/.local/share/org.kde.syntax-highlighting/syntax/`
+* **GNU Emacs:** `~/.emacs.d/lisp/tekst-mode.el` (or `~/.config/emacs/lisp/`)
+* **GNU Nano:** `~/.config/nano/syntax/tekst.nanorc` (included in `~/.nanorc`)
+* **Micro:** `~/.config/micro/syntax/tekst.yaml`
+* **Helix:** `~/.config/helix/tekst.toml`
+* **Geany:** `~/.config/geany/filedefs/filetypes.tekst.conf`
+* **Sublime Text:** `~/.config/sublime-text/Packages/User/`
 
 Restart your editor after installation to see `.tkst` files highlighted.
 
@@ -232,6 +258,46 @@ python3 install.py --uninstall
 The installer checks for Linux and Python >= 3.10, copies `modules/` to the target
 lib directory, compiles optimized bytecode (`.pyc`), and creates the `tekst`
 executable in `bin/`.
+
+## Installing via pip / PyPI (Development & Packaging)
+
+Tekst is also packaged for installation via `pip` / `pipx` and future
+publication on **PyPI**, using standard PEP 621 / `pyproject.toml` metadata
+with **zero external dependencies**. This does **not** replace the native
+`install.py`; both can coexist.
+
+```bash
+# From the repository root, install in editable mode (recommended for development)
+pip install -e .
+
+# Or install as a regular package
+pip install .
+
+# Install via pipx (isolated environment, CLI available on PATH)
+pipx install .
+
+# Uninstall
+pip uninstall tekst-markup
+```
+
+After installation, the `tekst` console script is registered on your `PATH`
+and works exactly like the natively installed one:
+
+```bash
+tekst --version
+tekst build arquivo.tkst -o saida.html --standalone
+tekst check arquivo.tkst
+```
+
+Packaging notes:
+
+* `pyproject.toml` (root) — PEP 621 project metadata, build system
+  (`setuptools.build_meta`), and the `tekst = "tekst_pkg:main"` console script.
+* `tekst_pkg/` — lightweight package shim that re-exports `main` from the
+  existing `modules.cli` (no duplication of the 21 modules).
+* `MANIFEST.in` — includes `LICENSE`, `README.md`, `docs/*.tkst` and
+  `editors/**/*` in source distributions.
+* Zero dependencies: `dependencies = []`.
 
 ## Project Structure
 
@@ -262,8 +328,24 @@ tekst/
 │   │   │   └── tekst.vim
 │   │   └── syntax/
 │   │       └── tekst.vim
-│   └── kate/                   # Kate / KWrite (KSyntaxHighlighting)
-│       └── tekst.xml
+│   ├── kate/                   # Kate / KWrite (KSyntaxHighlighting)
+│   │   └── tekst.xml
+│   ├── emacs/                  # GNU Emacs major mode
+│   │   └── tekst-mode.el
+│   ├── nano/                   # GNU Nano syntax
+│   │   └── tekst.nanorc
+│   ├── micro/                  # Micro editor syntax
+│   │   └── tekst.yaml
+│   ├── helix/                  # Helix language configuration
+│   │   └── tekst.toml
+│   ├── geany/                  # Geany filetype definition
+│   │   └── filetypes.tekst.conf
+│   └── sublime/                # Sublime Text 3/4 syntax
+│       └── Tekst.sublime-syntax
+├── tekst_pkg/                  # Pip/PyPI package shim (re-exports modules.cli.main)
+│   └── __init__.py
+├── pyproject.toml              # PEP 621 project metadata (setuptools)
+├── MANIFEST.in                 # sdist file manifest
 └── modules/                    # 21 Python modules
     ├── tokens.py               # [01] TokenType (Enum) + line/column tracking
     ├── lexer.py                # [02] Character-by-character scanner

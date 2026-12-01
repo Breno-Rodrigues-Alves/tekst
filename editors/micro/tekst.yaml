@@ -1,0 +1,125 @@
+# Micro editor syntax definition for Tekst (.tkst) markup files
+#
+# Author: Breno Rodrigues Alves
+# License: GNU GPLv3, Copyright (C) 2026 Breno Rodrigues Alves
+#
+# This file is part of Tekst.
+#
+# Tekst is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# Tekst is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Install: copy this file to ~/.config/micro/syntax/tekst.yaml
+# Micro auto-loads syntax files from ~/.config/micro/syntax/
+
+version: '3.0'
+
+rules:
+  # --- Metadata lines (: key: value) ---
+  - name: metadata
+    pattern: '^:.*'
+    scope: 'meta.metadata'
+
+  - name: metadata-key
+    pattern: '^:[a-zA-Z_][a-zA-Z0-9_]*'
+    scope: 'entity.name.tag'
+
+  # --- Headings (=, ==, ===) ---
+  - name: heading1
+    pattern: '^= .*'
+    scope: 'markup.heading'
+  - name: heading2
+    pattern: '^== .*'
+    scope: 'markup.heading'
+  - name: heading3
+    pattern: '^=== .*'
+    scope: 'markup.heading'
+
+  # --- Semantic blocks (! note / ! warn / ! quote) ---
+  - name: semantic-block
+    pattern: '^!\s*(note|warn|quote)\b'
+    scope: 'keyword.control.block'
+
+  # --- Lists (- item, # item) ---
+  - name: list-item
+    pattern: '^\s*[-#]\s.*'
+    scope: 'markup.list'
+
+  # --- Definition terms (? Term) ---
+  - name: definition-term
+    pattern: '^\s*\?\s.*'
+    scope: 'entity.name.function.definition'
+
+  # --- Tables (| col1 | col2) ---
+  - name: table-row
+    pattern: '^\s*\|.*\|'
+    scope: 'markup.table'
+  - name: table-cell-separator
+    pattern: '\|'
+    scope: 'punctuation.separator.table'
+
+  # --- Images (@ path "caption" {attrs}) ---
+  - name: image
+    pattern: '^@\s.*'
+    scope: 'markup.image'
+  - name: image-caption
+    pattern: '"[^"]*"'
+    scope: 'string.quoted'
+  - name: image-attrs
+    pattern: '\{[^}]*\}'
+    scope: 'string.quoted'
+
+  # --- Fenced code blocks (```lang ... ```) ---
+  - name: code-block-start
+    pattern: '^```\w*'
+    scope: 'markup.code.block'
+  - name: code-block-end
+    pattern: '^```$'
+    scope: 'markup.code.block'
+
+  # --- Inline: *bold* ---
+  - name: bold
+    pattern: '\*[^*]+\*'
+    scope: 'markup.bold'
+
+  # --- Inline: /italic/ ---
+  - name: italic
+    pattern: '/[^/]+/'
+    scope: 'markup.italic'
+
+  # --- Inline: `code` ---
+  - name: inline-code
+    pattern: '`[^`]+`'
+    scope: 'markup.inline.raw'
+
+  # --- Inline: [Key] ---
+  - name: keycap
+    pattern: '\[[^]]+\]'
+    scope: 'constant.character.keycap'
+
+  # --- Inline: <var> ---
+  - name: variable
+    pattern: '<[^>]+>'
+    scope: 'variable.parameter'
+
+  # --- Inline: [text](url) links ---
+  - name: link
+    pattern: '\[[^]]+\]\([^)]+\)'
+    scope: 'markup.underline.link'
+
+  # --- Escapes (\*, \/, \[, \<) ---
+  - name: escape
+    pattern: '\\[*\/\[\<]'
+    scope: 'constant.character.escape'
+
+file-types:
+  - tkst

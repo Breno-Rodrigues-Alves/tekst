@@ -1,0 +1,154 @@
+# Sublime Text syntax definition for Tekst (.tkst) markup files
+#
+# Author: Breno Rodrigues Alves
+# License: GNU GPLv3, Copyright (C) 2026 Breno Rodrigues Alves
+#
+# This file is part of Tekst.
+#
+# Tekst is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# Tekst is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+%YAML 1.2
+---
+# See https://www.sublimetext.com/docs/3/syntax.html for syntax reference
+name: Tekst
+file_extensions: ["tkst"]
+scope: source.tekst
+version: 1.0.0
+
+contexts:
+  main:
+    # --- Metadata lines (: key: value) ---
+    - match: "^(:)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*:\\s*(.*)$"
+      captures:
+        1: punctuation.definition.metadata.tekst
+        2: entity.name.tag.tekst
+        3: string.unquoted.metadata.tekst
+
+    # --- Headings (=, ==, ===) ---
+    - match: "^(={1,3})(\\s+)(.+)$"
+      captures:
+        1: punctuation.definition.heading.tekst
+        3: markup.heading.text.tekst
+
+    # --- Semantic blocks (! note, ! warn, ! quote) ---
+    - match: "^(!)\\s+(note|warn|quote)\\b"
+      captures:
+        1: keyword.control.block.tekst
+        2: keyword.control.block.type.tekst
+
+    # --- Lists (- item, # item) ---
+    - match: "^([ \\t]*)([-#])(\\s+)(.*)$"
+      captures:
+        1: text.tekst
+        2: keyword.control.list.tekst
+        4: markup.list.text.tekst
+      push:
+        - meta_scope: markup.list.tekst
+        - match: ""
+          pop: true
+        - include: inline
+
+    # --- Definition terms (? Term) ---
+    - match: "^([ \\t]*)(\\?)(\\s+)(.+)$"
+      captures:
+        1: text.tekst
+        2: keyword.control.definition.tekst
+        4: entity.name.function.definition.tekst
+
+    # --- Tables (| col1 | col2) ---
+    - match: "^(\\|)"
+      scope: punctuation.separator.table.tekst
+      push: table
+
+    # --- Images (@ path "caption" {attrs}) ---
+    - match: "^(@)\\s+(\\S+)(\\s+\"[^\"]*\")?(\\s+\\{[^}]*\\})?"
+      captures:
+        1: keyword.control.image.tekst
+        2: string.quoted.image.path.tekst
+        3: string.quoted.image.caption.tekst
+        4: string.quoted.image.attrs.tekst
+
+    # --- Fenced code blocks (```lang ... ```) ---
+    - match: "^```(\\w*)"
+      captures:
+        1: entity.name.language.tekst
+      push: code-block
+
+    # --- Inline formatting (applies on every line) ---
+    - include: inline
+
+  table:
+    - match: "\\|\\s*$"
+      scope: punctuation.separator.table.tekst
+      pop: true
+    - match: "\\|"
+      scope: punctuation.separator.table.tekst
+    - match: "[^|]+"
+      scope: text.table.cell.tekst
+    - include: inline
+
+  code-block:
+    - match: "^```$"
+      scope: markup.code.block.tekst
+      pop: true
+    - match: ".+"
+      scope: string.source.code.block.tekst
+
+  inline:
+    # Escapes (\*, \/, \[, \<)
+    - match: "\\([\\*/\\[\\<])"
+      scope: constant.character.escape.tekst
+
+    # Bold (*text*)
+    - match: "\\*([^*]+?)\\*"
+      scope: markup.bold.tekst
+      captures:
+        1: markup.bold.text.tekst
+
+    # Italic (/text/)
+    - match: "/([^/]+?)/"
+      scope: markup.italic.tekst
+      captures:
+        1: markup.italic.text.tekst
+
+    # Code (`code`)
+    - match: "`([^`]+?)`"
+      scope: markup.inline.raw.tekst
+      captures:
+        1: markup.inline.raw.text.tekst
+
+    # Keycap [Key]
+    - match: "\\[([^\\]]+?)\\]"
+      scope: constant.character.keycap.tekst
+      captures:
+        1: constant.character.keycap.text.tekst
+
+    # Variable <var>
+    - match: "<([^>]+?)>"
+      scope: variable.parameter.tekst
+      captures:
+        1: variable.parameter.text.tekst
+
+    # Link [text](url) - must come after keycap so plain [text] is keycap
+    - match: "\\[([^\\]]+?)\\]\\(([^\\)]+?)\\)"
+      scope: markup.underline.link.tekst
+      captures:
+        1: markup.underline.link.text.tekst
+        2: string.quoted.link.url.tekst
+
+    # Ref [text](#anchor)
+    - match: "\\[([^\\]]+?)\\]\\(#[^\\)]+\\)"
+      scope: markup.underline.link.ref.tekst
+      captures:
+        1: markup.underline.link.text.tekst

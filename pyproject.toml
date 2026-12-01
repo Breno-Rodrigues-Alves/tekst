@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tekst-markup"
+version = "1.0.0"
+description = "An ultralight markup language joining Markdown cleanness with Texinfo technical semantics, built 100% from scratch in pure Python."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-or-later"}
+authors = [{name = "Breno Rodrigues Alves"}]
+dependencies = []
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Text Processing",
+    "Topic :: Text Processing :: Markup",
+    "Topic :: Text Processing :: Markup :: Markdown",
+    "Topic :: Utilities",
+]
+keywords = ["tekst", "markup", "markdown", "texinfo", "documentation", "cli"]
+
+[project.scripts]
+tekst = "tekst_pkg:main"
+
+[project.urls]
+Homepage = "https://github.com/breno-rodrigues-alves/tekst"
+Repository = "https://github.com/breno-rodrigues-alves/tekst"
+Documentation = "https://github.com/breno-rodrigues-alves/tekst#readme"
+License = "https://www.gnu.org/licenses/gpl-3.0.en.html"
+
+[tool.setuptools.packages.find]
+include = ["modules*", "tekst_pkg*"]
