@@ -1,9 +1,16 @@
 # Tekst
 
+[![PyPI version](https://shields.io)](https://pypi.org)
+[![Python](https://shields.io)](https://pypi.org)
+[![License: GPL v3](https://shields.io)](https://gnu.org)
+[![Dependencies](https://shields.io)](https://pypi.org)
+
 **Tekst** is an ultralight markup language (`.tkst`) that joins the visual cleanness of Markdown with the technical semantics of Texinfo, built 100% from scratch in pure Python. It features an orthogonal, low-noise grammar with no closing tags, no verbose commands, and no redundant ASCII separators.
 
 **Author:** Breno Rodrigues Alves  
-**License:** GNU General Public License v3.0 (GPLv3) — see `LICENSE`
+**License:** GNU General Public License v3.0 (GPLv3) — see `LICENSE`  
+**PyPI:** https://pypi.org/project/tekst-markup/  
+**Repository:** https://github.com/breno-rodrigues-alves/tekst
 
 ## License & Authorship
 
@@ -242,11 +249,37 @@ files to the right locations:
 
 Restart your editor after installation to see `.tkst` files highlighted.
 
-## Installation (Linux)
+## Installation
+
+The fastest way to install Tekst on any system is via the official **PyPI** package:
 
 ```bash
+# Install via pipx (recommended for CLI tools)
+pipx install tekst-markup
+
+# Or install via pip
+pip install tekst-markup
+```
+
+After installation, the `tekst` console script is available on your `PATH`:
+
+```bash
+tekst --version
+tekst build arquivo.tkst -o saida.html --standalone
+tekst check arquivo.tkst
+```
+
+## Native Linux Installation (From Source)
+
+For offline installations or Linux systems without `pip`, install directly from the GitHub repository:
+
+```bash
+# Clone the repository
+git clone https://github.com/breno-rodrigues-alves/tekst.git
+cd tekst
+
 # System-wide install (requires root / sudo)
-python3 install.py
+sudo python3 install.py
 
 # User-local install (no root, ~/.local)
 python3 install.py --user
@@ -255,38 +288,14 @@ python3 install.py --user
 python3 install.py --uninstall
 ```
 
-The installer checks for Linux and Python >= 3.10, copies `modules/` to the target
-lib directory, compiles optimized bytecode (`.pyc`), and creates the `tekst`
-executable in `bin/`.
+The installer checks for Linux and Python >= 3.10, copies `modules/` to the target lib directory, compiles optimized bytecode (`.pyc`), and creates the `tekst` executable in `bin/`.
 
-## Installing via pip / PyPI (Development & Packaging)
+### Development
 
-Tekst is also packaged for installation via `pip` / `pipx` and future
-publication on **PyPI**, using standard PEP 621 / `pyproject.toml` metadata
-with **zero external dependencies**. This does **not** replace the native
-`install.py`; both can coexist.
+For development, install the package in editable mode so changes take effect immediately:
 
 ```bash
-# From the repository root, install in editable mode (recommended for development)
-pip install -e .
-
-# Or install as a regular package
-pip install .
-
-# Install via pipx (isolated environment, CLI available on PATH)
-pipx install .
-
-# Uninstall
-pip uninstall tekst-markup
-```
-
-After installation, the `tekst` console script is registered on your `PATH`
-and works exactly like the natively installed one:
-
-```bash
-tekst --version
-tekst build arquivo.tkst -o saida.html --standalone
-tekst check arquivo.tkst
+pip install --no-deps --force-reinstall -e .
 ```
 
 Packaging notes:

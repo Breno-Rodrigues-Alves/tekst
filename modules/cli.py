@@ -318,7 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     # build
-    p_build = sub.add_parser("build", help="compile a .tkst file to HTML, MD, PDF or Texinfo")
+    p_build = sub.add_parser("build", help="compile a .tkst file to HTML, legacy HTML, PDF, Info, Texinfo, XML, DocBook, or Markdown")
     p_build.add_argument("input", help="input .tkst file")
     p_build.add_argument("-o", "--output", help="output file")
     p_build.add_argument("-f", "--format", choices=["html", "md", "pdf", "texinfo", "info", "xml", "docbook", "html-legacy", "old-html"],
